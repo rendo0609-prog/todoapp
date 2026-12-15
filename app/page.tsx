@@ -10,6 +10,13 @@ type Task = {
 
 const STORAGE_KEY = "todo-app:tasks";
 
+// 保存データが壊れていても画面が落ちないように、正しい形のタスクだけを使う
+function isTask(value: unknown): value is Task {
+  if (typeof value !== "object" || value === null) return false;
+  const t = value as Record<string, unknown>;
+  return typeof t.id === "string" && typeof t.title === "string" && typeof t.done === "boolean";
+}
+
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [input, setInput] = useState("");
@@ -19,7 +26,8 @@ export default function Home() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) setTasks(JSON.parse(saved));
+      const parsed: unknown = saved ? JSON.parse(saved) : [];
+      if (Array.isArray(parsed)) setTasks(parsed.filter(isTask));
     } catch {}
     setLoaded(true);
   }, []);
